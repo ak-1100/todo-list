@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My To-Do List</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'DM Sans', sans-serif;
+      background: #0f0c29;
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1rem 4rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.4);
+    }
+
+    /* ── Header ── */
+    .header { margin-bottom: 2rem; }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.25rem;
+    }
+    .title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+    .emoji { font-size: 1.8rem; }
+    .subtitle {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 0.02em;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap { margin: 1.25rem 0 0; }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 5px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #a78bfa, #60a5fa);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* ── Add task input ── */
+    .add-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+    .add-row input {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .add-row input::placeholder { color: rgba(255,255,255,0.3); }
+    .add-row input:focus { border-color: #a78bfa; }
+    .add-btn {
+      padding: 0.75rem 1.25rem;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+      line-height: 1;
+    }
+    .add-btn:hover { opacity: 0.9; transform: scale(1.05); }
+    .add-btn:active { transform: scale(0.97); }
+
+    /* ── Filters ── */
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.25rem;
+    }
+    .filter-btn {
+      padding: 5px 14px;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { color: #fff; border-color: rgba(255,255,255,0.35); }
+    .filter-btn.active {
+      background: rgba(167,139,250,0.2);
+      color: #c4b5fd;
+      border-color: #a78bfa;
+    }
+
+    /* ── Task list ── */
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    /* ── Task item ── */
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      transition: background 0.2s, transform 0.15s;
+      animation: slideIn 0.22s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .task-item:hover { background: rgba(255,255,255,0.09); }
+
+    /* Custom checkbox */
+    .task-item input[type="checkbox"] { display: none; }
+    .check-box {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.25);
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 13px;
+      color: transparent;
+    }
+    .task-item.done .check-box {
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      border-color: transparent;
+      color: #fff;
+    }
+    .task-text {
+      flex: 1;
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.9);
+      word-break: break-word;
+      transition: color 0.2s, text-decoration 0.2s;
+    }
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: rgba(255,255,255,0.3);
+    }
+    .del-btn {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.2);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+      transition: all 0.15s;
+      line-height: 1;
+    }
+    .del-btn:hover { color: #f87171; background: rgba(248,113,113,0.12); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 2rem 0 1rem;
+      color: rgba(255,255,255,0.3);
+      font-size: 0.9rem;
+    }
+    .empty-icon { font-size: 2rem; display: block; margin-bottom: 8px; }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .count-text {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.35);
+    }
+    .clear-btn {
+      background: none;
+      border: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      color: rgba(248,113,113,0.6);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .clear-btn:hover { color: #f87171; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <h1 class="title">My Tasks</h1>
+      <span class="emoji">✅</span>
+    </div>
+    <p class="subtitle" id="dateLabel"></p>
+
+    <!-- Progress -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Progress</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add task -->
+  <div class="add-row">
+    <input type="text" id="taskInput" placeholder="What do you need to do?" maxlength="120" />
+    <button class="add-btn" onclick="addTask()" title="Add task">+</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('active', this)">To do</button>
+    <button class="filter-btn" onclick="setFilter('done', this)">Done</button>
+  </div>
+
+  <!-- Task list -->
+  <ul class="task-list" id="taskList"></ul>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span class="count-text" id="countText"></span>
+    <button class="clear-btn" onclick="clearDone()">Clear done</button>
+  </div>
+
+</div>
+
+<script>
+  // ── Data ──────────────────────────────────────────────
+  let tasks = [
+    { id: 1, text: "Buy groceries 🛒", done: false },
+    { id: 2, text: "Read for 20 minutes 📖", done: false },
+    { id: 3, text: "Go for a walk 🚶", done: true }
+  ];
+  let nextId = 4;
+  let filter = "all";
+
+  // ── Set today's date ───────────────────────────────────
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const now = new Date();
+  document.getElementById("dateLabel").textContent =
+    days[now.getDay()] + ", " + months[now.getMonth()] + " " + now.getDate();
+
+  // ── Enter key to add ───────────────────────────────────
+  document.getElementById("taskInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") addTask();
+  });
+
+  // ── Add a task ─────────────────────────────────────────
+  function addTask() {
+    const input = document.getElementById("taskInput");
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.unshift({ id: nextId++, text: text, done: false });
+    input.value = "";
+    render();
+  }
+
+  // ── Toggle done ────────────────────────────────────────
+  function toggle(id) {
+    const task = tasks.find(function(t) { return t.id === id; });
+    if (task) task.done = !task.done;
+    render();
+  }
+
+  // ── Delete a task ──────────────────────────────────────
+  function deleteTask(id) {
+    tasks = tasks.filter(function(t) { return t.id !== id; });
+    render();
+  }
+
+  // ── Clear completed ────────────────────────────────────
+  function clearDone() {
+    tasks = tasks.filter(function(t) { return !t.done; });
+    render();
+  }
+
+  // ── Change filter ──────────────────────────────────────
+  function setFilter(f, btn) {
+    filter = f;
+    document.querySelectorAll(".filter-btn").forEach(function(b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    render();
+  }
+
+  // ── Safe HTML (prevent code injection) ────────────────
+  function esc(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // ── Render ─────────────────────────────────────────────
+  function render() {
+    const list = document.getElementById("taskList");
+
+    // filter tasks
+    const visible = tasks.filter(function(t) {
+      if (filter === "done")   return t.done;
+      if (filter === "active") return !t.done;
+      return true;
+    });
+
+    // empty state
+    if (visible.length === 0) {
+      const messages = {
+        all:    { icon: "📋", msg: "No tasks yet. Add one above!" },
+        active: { icon: "🎉", msg: "Nothing left to do!" },
+        done:   { icon: "🕐", msg: "No completed tasks yet." }
+      };
+      const m = messages[filter];
+      list.innerHTML =
+        '<li class="empty"><span class="empty-icon">' + m.icon + '</span>' + m.msg + '</li>';
+    } else {
+      list.innerHTML = visible.map(function(t) {
+        return '<li class="task-item' + (t.done ? " done" : "") + '">' +
+          '<span class="check-box" onclick="toggle(' + t.id + ')" role="checkbox" aria-checked="' + t.done + '" tabindex="0">' +
+            (t.done ? "✓" : "") +
+          '</span>' +
+          '<span class="task-text">' + esc(t.text) + '</span>' +
+          '<button class="del-btn" onclick="deleteTask(' + t.id + ')" title="Delete">✕</button>' +
+        '</li>';
+      }).join("");
+    }
+
+    // progress
+    const total = tasks.length;
+    const doneCount = tasks.filter(function(t) { return t.done; }).length;
+    const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressPercent").textContent = pct + "%";
+
+    // count
+    const left = tasks.filter(function(t) { return !t.done; }).length;
+    document.getElementById("countText").textContent =
+      total === 0 ? "" : left + " task" + (left !== 1 ? "s" : "") + " remaining";
+  }
+
+  // ── Keyboard support for custom checkboxes ─────────────
+  document.getElementById("taskList").addEventListener("keydown", function(e) {
+    if (e.key === " " || e.key === "Enter") {
+      if (e.target.classList.contains("check-box")) {
+        e.preventDefault();
+        e.target.click();
+      }
+    }
+  });
+
+  // ── First render ───────────────────────────────────────
+  render();
+</script>
+
+</body>
+</html>
